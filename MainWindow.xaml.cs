@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Windows.Interop;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 using System.Runtime.InteropServices;
@@ -58,6 +59,7 @@ public partial class MainWindow : Window
         timer.Start();
         starTimer.Start();
         DesktopLayer.TryAttach(this);
+        DesktopLayer.PreventShowDesktopMinimize(this);
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -478,6 +480,40 @@ internal static class DesktopLayer
     [DllImport("user32.dll")] private static extern IntPtr SetParent(IntPtr child, IntPtr parent);
     [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam,
         IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+
+    public static void PreventShowDesktopMinimize(Window window)
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            var source = HwndSource.FromHwnd(hwnd);
+            source?.AddHook((IntPtr hWnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+            {
+                const int WM_SYSCOMMAND = 0x0112;
+                const int SC_MINIMIZE = 0xF020;
+                const int WM_SHOWWINDOW = 0x0018;
+
+                // Win+D asks ordinary top-level windows to minimize/hide.
+                // Keep this desktop widget visible instead.
+                if (message == WM_SYSCOMMAND &&
+                    (wParam.ToInt64() & 0xFFF0) == SC_MINIMIZE)
+                {
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+
+                // Ignore shell hide requests while the widget is hosted on the desktop layer.
+                if (message == WM_SHOWWINDOW && wParam == IntPtr.Zero)
+                {
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+
+                return IntPtr.Zero;
+            });
+        }
+        catch { }
+    }
 
     public static void TryAttach(Window window)
     {
