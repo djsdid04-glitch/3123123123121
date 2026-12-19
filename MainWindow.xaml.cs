@@ -720,16 +720,16 @@ public partial class MainWindow : Window
 
     private void ApplyAppearance()
     {
-        Opacity = Math.Clamp(settings.WidgetOpacity, 0.35, 1.0);
+        Opacity = Math.Clamp(settings.WidgetOpacity, 0.75, 1.0);
         LyricsList.FontSize = Math.Clamp(settings.LyricsFontSize, 10, 24);
         var family = string.IsNullOrWhiteSpace(settings.FontFamilyName) ? "Segoe UI" : settings.FontFamilyName;
         try { FontFamily = new System.Windows.Media.FontFamily(family); } catch { FontFamily = new System.Windows.Media.FontFamily("Segoe UI"); }
         var color = settings.ThemeName switch
         {
-            "Midnight" => System.Windows.Media.Color.FromArgb(224, 12, 20, 36),
-            "Ocean" => System.Windows.Media.Color.FromArgb(220, 18, 48, 65),
-            "Plum" => System.Windows.Media.Color.FromArgb(220, 48, 27, 52),
-            _ => System.Windows.Media.Color.FromArgb(220, 42, 42, 42)
+            "Midnight" => System.Windows.Media.Color.FromArgb(246, 12, 20, 36),
+            "Ocean" => System.Windows.Media.Color.FromArgb(246, 18, 48, 65),
+            "Plum" => System.Windows.Media.Color.FromArgb(246, 48, 27, 52),
+            _ => System.Windows.Media.Color.FromArgb(246, 30, 30, 30)
         };
         GlassRoot.Background = new System.Windows.Media.SolidColorBrush(color);
     }
@@ -745,10 +745,12 @@ public partial class MainWindow : Window
             var className = new System.Text.StringBuilder(128);
             GetClassName(foreground, className, className.Capacity);
             var cls = className.ToString();
-            bool desktopActive = foreground == shell || root == shell ||
+            var widgetHandle = new WindowInteropHelper(this).Handle;
+            bool desktopActive = foreground == widgetHandle || foreground == shell || root == shell ||
                 cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
                 cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
-                cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase);
+                cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase) ||
+                cls.Equals("SysListView32", StringComparison.OrdinalIgnoreCase);
             if (desktopActive && !IsVisible) ShowWindow(new WindowInteropHelper(this).Handle, 4);
             else if (!desktopActive && IsVisible) Hide();
         }
