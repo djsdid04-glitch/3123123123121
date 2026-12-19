@@ -237,20 +237,56 @@ public partial class MainWindow : Window
     {
         LyricsMode.Text = "ПОИСК…";
         LyricsList.ItemsSource = new[] { "Ищем текст песни…" };
+        lyricLines.Clear();
         try
         {
-            var url = "https://lrclib.net/api/get?track_name=" + Uri.EscapeDataString(title) +
-                      "&artist_name=" + Uri.EscapeDataString(artist);
-            using var response = await http.GetAsync(url);
-            if (!response.IsSuccessStatusCode)
+            JsonElement root = default;
+            var found = false;
+
+            // First try exact LRCLIB lookup.
+            var exactUrl = "https://lrclib.net/api/get?track_name=" + Uri.EscapeDataString(title) +
+                           "&artist_name=" + Uri.EscapeDataString(artist);
+            using (var exactResponse = await http.GetAsync(exactUrl))
             {
+                if (exactResponse.IsSuccessStatusCode)
+                {
+                    using var exactDoc = JsonDocument.Parse(await exactResponse.Content.ReadAsStringAsync());
+                    root = exactDoc.RootElement.Clone();
+                    found = true;
+                }
+            }
+
+            // If exact metadata did not match, search the LRCLIB catalogue.
+            if (!found)
+            {
+                var query = Uri.EscapeDataString((artist + " " + title).Trim());
+                var searchUrl = "https://lrclib.net/api/search?q=" + query;
+                using var searchResponse = await http.GetAsync(searchUrl);
+                searchResponse.EnsureSuccessStatusCode();
+                using var searchDoc = JsonDocument.Parse(await searchResponse.Content.ReadAsStringAsync());
+                if (searchDoc.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in searchDoc.RootElement.EnumerateArray())
+                    {
+                        var syncedCandidate = item.TryGetProperty("syncedLyrics", out var sc) ? sc.GetString() : null;
+                        var plainCandidate = item.TryGetProperty("plainLyrics", out var pc) ? pc.GetString() : null;
+                        if (!string.IsNullOrWhiteSpace(syncedCandidate) || !string.IsNullOrWhiteSpace(plainCandidate))
+                        {
+                            root = item.Clone();
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                LyricsList.ItemsSource = new[] { "Текст этой песни не найден в LRCLIB." };
                 LyricsMode.Text = "НЕТ ТЕКСТА";
-                LyricsList.ItemsSource = new[] { "Текст для этой композиции не найден." };
                 return;
             }
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var root = doc.RootElement;
             var synced = root.TryGetProperty("syncedLyrics", out var s) ? s.GetString() : null;
             var plain = root.TryGetProperty("plainLyrics", out var pl) ? pl.GetString() : null;
             if (!string.IsNullOrWhiteSpace(synced))
@@ -269,7 +305,7 @@ public partial class MainWindow : Window
                     lyricLines.Add((TimeSpan.FromSeconds(seconds + fraction), m.Groups[4].Value.Trim()));
                 }
                 LyricsList.ItemsSource = lyricLines.Select(x => x.Text).ToList();
-                LyricsMode.Text = "СИНХРОНИЗИРОВАНО";
+                LyricsMode.Text = lyricLines.Count > 0 ? "СИНХРОНИЗИРОВАНО" : "ТЕКСТ БЕЗ ТАЙМИНГА";
                 UpdateLyricsHighlight();
             }
             else if (!string.IsNullOrWhiteSpace(plain))
@@ -279,13 +315,13 @@ public partial class MainWindow : Window
             }
             else
             {
-                LyricsList.ItemsSource = new[] { "Текст для этой композиции не найден." };
+                LyricsList.ItemsSource = new[] { "Текст этой песни не найден в LRCLIB." };
                 LyricsMode.Text = "НЕТ ТЕКСТА";
             }
         }
         catch
         {
-            LyricsList.ItemsSource = new[] { "Не удалось загрузить текст. Проверьте подключение к интернету." };
+            LyricsList.ItemsSource = new[] { "Не удалось получить текст. Проверьте интернет или попробуйте другую композицию." };
             LyricsMode.Text = "ОШИБКА СЕТИ";
         }
     }
@@ -372,7 +408,7 @@ public partial class MainWindow : Window
 
     private void Header_Drag(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+        // Position is intentionally fixed; dragging is disabled.
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
