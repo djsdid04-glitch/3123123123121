@@ -96,7 +96,8 @@
     <DockPanel Grid.Row="0" Margin="0,0,0,8">
      <TextBlock Text="ТЕКСТ ПЕСНИ" Foreground="#8FA2B8" FontSize="10" FontWeight="Bold"/>
     </DockPanel>
-    <ListBox x:Name="LyricsList" Grid.Row="1" MinHeight="0"
+    <Grid Grid.Row="1">
+     <ListBox x:Name="LyricsList" MinHeight="0"
       Background="Transparent" BorderThickness="0"
       Foreground="#E3E9F0" FontSize="14"
       ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -133,7 +134,12 @@
        </Setter>
       </Style>
      </ListBox.ItemContainerStyle>
-    </ListBox>
+     </ListBox>
+     <Button x:Name="GeniusSearchButton" Content="Найти текст на Genius Russia ↗" Visibility="Collapsed"
+             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="4,0,4,8"
+             Padding="12,6" Click="GeniusSearch_Click" Background="#CC3B3B3B" Foreground="#F2F5F8"
+             BorderBrush="#66FFFFFF" BorderThickness="1" Cursor="Hand"/>
+    </Grid>
    </Grid>
    <Grid Grid.Row="3" Margin="0,16,0,0">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
