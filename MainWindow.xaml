@@ -63,6 +63,8 @@
          <Setter Property="Background" Value="#334E7596"/>
          <Setter Property="Foreground" Value="White"/>
          <Setter Property="FontWeight" Value="SemiBold"/>
+         <Setter Property="FontSize" Value="17"/>
+         <Setter Property="Padding" Value="7,6"/>
         </Trigger>
        </Style.Triggers>
       </Style>
