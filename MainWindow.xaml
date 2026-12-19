@@ -4,7 +4,7 @@
  Title="Glass Desk Widget" Width="390" Height="620"
  WindowStyle="None" AllowsTransparency="True" Background="Transparent"
  ResizeMode="CanResizeWithGrip" ShowInTaskbar="False" Topmost="False"
- Loaded="Window_Loaded" Closing="Window_Closing" LocationChanged="Window_LocationChanged">
+ Loaded="Window_Loaded" Closing="Window_Closing" LocationChanged="Window_LocationChanged" SizeChanged="Window_SizeChanged">
  <Border x:Name="GlassRoot" CornerRadius="24" BorderThickness="0" Padding="18" ClipToBounds="True">
   <Border.Background>
    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
