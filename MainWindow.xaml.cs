@@ -493,6 +493,8 @@ internal static class DesktopLayer
 {
     [DllImport("user32.dll")] private static extern IntPtr FindWindow(string? className, string? windowName);
     [DllImport("user32.dll")] private static extern IntPtr SetParent(IntPtr child, IntPtr parent);
+    [DllImport("user32.dll", EntryPoint = "SetWindowPos")] private static extern bool SetWindowPos(
+        IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam,
         IntPtr lParam, uint flags, uint timeout, out IntPtr result);
 
@@ -540,7 +542,16 @@ internal static class DesktopLayer
             var progman = FindWindow("Progman", null);
             if (progman != IntPtr.Zero)
                 SetParent(hwnd, progman);
-            // Win+D hide/minimize requests are blocked by the window message hook.
+
+            // Keep the widget at the bottom of the desktop z-order:
+            // normal application windows must always appear in front of it.
+            const uint SWP_NOSIZE = 0x0001;
+            const uint SWP_NOMOVE = 0x0002;
+            const uint SWP_NOACTIVATE = 0x0010;
+            const uint SWP_FRAMECHANGED = 0x0020;
+            var HWND_BOTTOM = new IntPtr(1);
+            SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0,
+                SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
         catch { /* On unsupported Explorer builds the app remains a normal non-topmost window. */ }
     }
