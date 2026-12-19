@@ -249,7 +249,7 @@ public partial class MainWindow : Window
                 lyricLines.Clear();
                 LyricsList.ItemsSource = null;
                 if (settings.EnableLyrics) await LoadLyricsAsync(title, artist);
-                else { LyricsList.ItemsSource = new[] { "Поиск текста отключён в настройках." }; LyricsMode.Text = "ВЫКЛ."; }
+                else { LyricsList.ItemsSource = new[] { "Поиск текста отключён в настройках." }; }
                 await LoadArtworkAsync(p.Thumbnail);
             }
         }
@@ -298,7 +298,6 @@ public partial class MainWindow : Window
 
     private async Task LoadLyricsAsync(string title, string artist)
     {
-        LyricsMode.Text = "ПОИСК…";
         LyricsList.ItemsSource = new[] { "Ищем текст в нескольких источниках…" };
         lyricLines.Clear();
         string? synced = null;
@@ -375,7 +374,6 @@ public partial class MainWindow : Window
                 lyricLines.Add((TimeSpan.FromSeconds(seconds + fraction), match.Groups[4].Value.Trim()));
             }
             LyricsList.ItemsSource = lyricLines.Select(x => x.Text).ToList();
-            LyricsMode.Text = source + " · ПО СТРОКАМ";
             UpdateLyricsHighlight();
             return;
         }
@@ -383,12 +381,10 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(plain))
         {
             LyricsList.ItemsSource = plain.Replace("\r", "").Split('\n').ToList();
-            LyricsMode.Text = source + " · БЕЗ СИНХРОНИЗАЦИИ";
             return;
         }
 
         LyricsList.ItemsSource = new[] { "Текст не найден ни в LRCLIB, ни в lyrics.ovh." };
-        LyricsMode.Text = "НЕ НАЙДЕНО";
     }
 
     private void LyricsList_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
