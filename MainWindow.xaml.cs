@@ -533,7 +533,7 @@ public partial class MainWindow : Window
                 {
                     var elapsed = now - timeline.LastUpdatedTime;
                     if (elapsed >= TimeSpan.Zero)
-                        position += TimeSpan.FromSeconds(Math.Clamp(elapsed.TotalSeconds, 0, 2));
+                        position += elapsed;
                 }
             }
 
