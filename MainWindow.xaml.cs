@@ -61,8 +61,8 @@ public partial class MainWindow : Window
         timer.Start();
         starTimer.Start();
         lyricTimer.Start();
-        DesktopLayer.TryAttach(this);
-        DesktopLayer.PreventShowDesktopMinimize(this);
+        // Keep the widget as a normal non-topmost window. Parenting it to Progman
+        // can put it behind the desktop surface and make it appear to disappear.
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
