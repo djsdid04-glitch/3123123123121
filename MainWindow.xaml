@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Glass Desk Widget" Width="390" Height="620"
  WindowStyle="None" AllowsTransparency="True" Background="Transparent"
- ResizeMode="CanResizeWithGrip" ShowInTaskbar="False" Topmost="False"
+ ResizeMode="NoResize" ShowInTaskbar="False" Topmost="False"
  Loaded="Window_Loaded" Closing="Window_Closing" LocationChanged="Window_LocationChanged">
  <Border CornerRadius="24" BorderBrush="#66FFFFFF" BorderThickness="1"
          Background="#D9141A25" Padding="18">
