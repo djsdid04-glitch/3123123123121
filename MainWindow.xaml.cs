@@ -32,6 +32,10 @@ public partial class MainWindow : Window
     private bool closing;
     private TimeSpan? seekPositionOverride;
     private DateTimeOffset seekOverrideUntil = DateTimeOffset.MinValue;
+    private const int EditHotKeyId = 0x4757;
+    private HwndSource? windowSource;
+    private bool editMode;
+    private readonly DispatcherTimer desktopTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
     public MainWindow()
     {
@@ -49,14 +53,23 @@ public partial class MainWindow : Window
                 await LoadWeatherAsync();
         };
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); SavePosition(); };
+        desktopTimer.Tick += (_, _) => UpdateDesktopVisibility();
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         initializing = true;
         settings = SettingsStore.Load();
+        Width = Math.Clamp(settings.Width, 300, 900);
+        Height = Math.Clamp(settings.Height, 360, 1100);
         RestorePosition();
         initializing = false;
+        ApplyAppearance();
+        EnableEditMode(false);
+        var hwnd = new WindowInteropHelper(this).Handle;
+        windowSource = HwndSource.FromHwnd(hwnd);
+        windowSource?.AddHook(WindowMessageHook);
+        RegisterHotKey(hwnd, EditHotKeyId, 0x0002 | 0x0004, 0x45);
         UpdateClock();
         ApplyWeatherVisibility();
         await AttachMediaAsync();
@@ -64,6 +77,7 @@ public partial class MainWindow : Window
         timer.Start();
         starTimer.Start();
         lyricTimer.Start();
+        desktopTimer.Start();
         // Keep the widget as a normal non-topmost window. Parenting it to Progman
         // can put it behind the desktop surface and make it appear to disappear.
     }
@@ -71,6 +85,10 @@ public partial class MainWindow : Window
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         closing = true;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        UnregisterHotKey(hwnd, EditHotKeyId);
+        windowSource?.RemoveHook(WindowMessageHook);
+        desktopTimer.Stop();
         timer.Stop();
         starTimer.Stop();
         lyricTimer.Stop();
@@ -90,8 +108,14 @@ public partial class MainWindow : Window
 
     private void RestorePosition()
     {
-        // Always start at the bottom-right; ignore any old saved position.
-        PlaceAtRight();
+        var left = settings.Left;
+        var top = settings.Top;
+        if (double.IsFinite(left) && double.IsFinite(top) && IsOnVirtualScreen(left, top))
+        {
+            Left = left;
+            Top = top;
+        }
+        else PlaceAtRight();
     }
 
     private void PlaceAtRight()
@@ -116,6 +140,8 @@ public partial class MainWindow : Window
         {
             settings.Left = Left;
             settings.Top = Top;
+            settings.Width = Width;
+            settings.Height = Height;
             SettingsStore.Save(settings);
         }
     }
@@ -661,8 +687,92 @@ public partial class MainWindow : Window
 
     private void Header_Drag(object sender, MouseButtonEventArgs e)
     {
-        // Position is intentionally fixed; dragging is disabled.
+        if (!editMode || e.ChangedButton != MouseButton.Left) return;
+        try { DragMove(); } catch { }
     }
+
+    private void EditMode_Click(object sender, RoutedEventArgs e) => EnableEditMode(!editMode);
+
+    private void EnableEditMode(bool enabled)
+    {
+        editMode = enabled;
+        ResizeThumb.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        EditModeButton.Content = enabled ? "ГОТОВО" : "РЕДАКТИРОВАТЬ";
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            long style = GetWindowLongPtr(hwnd, -20).ToInt64();
+            const long transparent = 0x20;
+            style = enabled || !settings.ClickThrough ? style & ~transparent : style | transparent;
+            SetWindowLongPtr(hwnd, -20, new IntPtr(style));
+            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0020);
+        }
+    }
+
+    private void ApplyAppearance()
+    {
+        Opacity = Math.Clamp(settings.WidgetOpacity, 0.35, 1.0);
+        LyricsList.FontSize = Math.Clamp(settings.LyricsFontSize, 10, 24);
+        var family = string.IsNullOrWhiteSpace(settings.FontFamilyName) ? "Segoe UI" : settings.FontFamilyName;
+        try { FontFamily = new System.Windows.Media.FontFamily(family); } catch { FontFamily = new System.Windows.Media.FontFamily("Segoe UI"); }
+        var color = settings.ThemeName switch
+        {
+            "Midnight" => System.Windows.Media.Color.FromArgb(224, 12, 20, 36),
+            "Ocean" => System.Windows.Media.Color.FromArgb(220, 18, 48, 65),
+            "Plum" => System.Windows.Media.Color.FromArgb(220, 48, 27, 52),
+            _ => System.Windows.Media.Color.FromArgb(220, 42, 42, 42)
+        };
+        GlassRoot.Background = new System.Windows.Media.SolidColorBrush(color);
+    }
+
+    private void UpdateDesktopVisibility()
+    {
+        if (editMode || !settings.HideWhenOtherWindowsActive) return;
+        try
+        {
+            var foreground = GetForegroundWindow();
+            var shell = GetShellWindow();
+            var root = GetAncestor(foreground, 2);
+            var className = new System.Text.StringBuilder(128);
+            GetClassName(foreground, className, className.Capacity);
+            var cls = className.ToString();
+            bool desktopActive = foreground == shell || root == shell ||
+                cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
+                cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
+                cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase);
+            if (desktopActive && !IsVisible) Show();
+            else if (!desktopActive && IsVisible) Hide();
+        }
+        catch { }
+    }
+
+    private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (message == 0x0312 && wParam.ToInt32() == EditHotKeyId)
+        {
+            EnableEditMode(!editMode);
+            handled = true;
+        }
+        return IntPtr.Zero;
+    }
+
+    private void ResizeThumb_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        if (!editMode) return;
+        Width = Math.Clamp(Width + e.HorizontalChange, 300, 900);
+        Height = Math.Clamp(Height + e.VerticalChange, 360, 1100);
+        SavePosition();
+    }
+
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
