@@ -117,6 +117,25 @@
        <Setter Property="RenderTransform">
         <Setter.Value><ScaleTransform ScaleX="1" ScaleY="1"/></Setter.Value>
        </Setter>
+       <Setter Property="Template">
+        <Setter.Value>
+         <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                  CornerRadius="7" Padding="{TemplateBinding Padding}">
+           <ContentPresenter VerticalAlignment="Center"
+                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsSelected" Value="True">
+            <Setter TargetName="ItemBorder" Property="Background" Value="#665F5F5F"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="15"/>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </Setter.Value>
+       </Setter>
        <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
          <Trigger.EnterActions>
@@ -137,25 +156,6 @@
          </Trigger.ExitActions>
         </Trigger>
        </Style.Triggers>
-       <Setter Property="Template">
-        <Setter.Value>
-         <ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
-                  CornerRadius="7" Padding="{TemplateBinding Padding}">
-           <ContentPresenter VerticalAlignment="Center"
-                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
-          </Border>
-          <ControlTemplate.Triggers>
-           <Trigger Property="IsSelected" Value="True">
-            <Setter TargetName="ItemBorder" Property="Background" Value="#665F5F5F"/>
-            <Setter Property="Foreground" Value="#FFFFFFFF"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="15"/>
-           </Trigger>
-          </ControlTemplate.Triggers>
-         </ControlTemplate>
-        </Setter.Value>
-       </Setter>
       </Style>
      </ListBox.ItemContainerStyle>
      </ListBox>
