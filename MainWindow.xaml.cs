@@ -404,8 +404,7 @@ public partial class MainWindow : Window
             {
                 var elapsed = DateTimeOffset.UtcNow - timeline.LastUpdatedTime;
                 var elapsedSeconds = Math.Clamp(elapsed.TotalSeconds, 0, 3);
-                var rate = timeline.PlaybackRate;
-                position += TimeSpan.FromSeconds(elapsedSeconds * rate);
+                position += TimeSpan.FromSeconds(elapsedSeconds);
             }
 
             var index = -1;
