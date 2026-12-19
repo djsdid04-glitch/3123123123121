@@ -84,7 +84,7 @@ public partial class MainWindow : Window
     {
         var work = SystemParameters.WorkArea;
         Left = Math.Max(work.Left + 8, work.Right - Width - 24);
-        Top = Math.Max(work.Top + 8, work.Top + (work.Height - Height) / 2);
+        Top = Math.Max(work.Top + 8, work.Bottom - Height - 18);
         settings.PositionPreset = "right";
     }
 
@@ -230,94 +230,96 @@ public partial class MainWindow : Window
     private async Task LoadLyricsAsync(string title, string artist)
     {
         LyricsMode.Text = "ПОИСК…";
-        LyricsList.ItemsSource = new[] { "Ищем текст песни…" };
+        LyricsList.ItemsSource = new[] { "Ищем текст в нескольких источниках…" };
         lyricLines.Clear();
+        string? synced = null;
+        string? plain = null;
+        var source = "";
+
+        // Source 1: LRCLIB exact match, then catalogue search.
         try
         {
-            JsonElement root = default;
-            var found = false;
-
-            // First try exact LRCLIB lookup.
             var exactUrl = "https://lrclib.net/api/get?track_name=" + Uri.EscapeDataString(title) +
                            "&artist_name=" + Uri.EscapeDataString(artist);
-            using (var exactResponse = await http.GetAsync(exactUrl))
+            using var exact = await http.GetAsync(exactUrl);
+            if (exact.IsSuccessStatusCode)
             {
-                if (exactResponse.IsSuccessStatusCode)
-                {
-                    using var exactDoc = JsonDocument.Parse(await exactResponse.Content.ReadAsStringAsync());
-                    root = exactDoc.RootElement.Clone();
-                    found = true;
-                }
+                using var doc = JsonDocument.Parse(await exact.Content.ReadAsStringAsync());
+                synced = doc.RootElement.TryGetProperty("syncedLyrics", out var sl) ? sl.GetString() : null;
+                plain = doc.RootElement.TryGetProperty("plainLyrics", out var pl) ? pl.GetString() : null;
+                if (!string.IsNullOrWhiteSpace(synced) || !string.IsNullOrWhiteSpace(plain)) source = "LRCLIB";
             }
+        }
+        catch { }
 
-            // If exact metadata did not match, search the LRCLIB catalogue.
-            if (!found)
+        if (string.IsNullOrWhiteSpace(synced) && string.IsNullOrWhiteSpace(plain))
+        {
+            try
             {
                 var query = Uri.EscapeDataString((artist + " " + title).Trim());
-                var searchUrl = "https://lrclib.net/api/search?q=" + query;
-                using var searchResponse = await http.GetAsync(searchUrl);
-                searchResponse.EnsureSuccessStatusCode();
-                using var searchDoc = JsonDocument.Parse(await searchResponse.Content.ReadAsStringAsync());
-                if (searchDoc.RootElement.ValueKind == JsonValueKind.Array)
+                using var response = await http.GetAsync("https://lrclib.net/api/search?q=" + query);
+                response.EnsureSuccessStatusCode();
+                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
                 {
-                    foreach (var item in searchDoc.RootElement.EnumerateArray())
+                    foreach (var item in doc.RootElement.EnumerateArray())
                     {
-                        var syncedCandidate = item.TryGetProperty("syncedLyrics", out var sc) ? sc.GetString() : null;
-                        var plainCandidate = item.TryGetProperty("plainLyrics", out var pc) ? pc.GetString() : null;
-                        if (!string.IsNullOrWhiteSpace(syncedCandidate) || !string.IsNullOrWhiteSpace(plainCandidate))
+                        var candidateSync = item.TryGetProperty("syncedLyrics", out var sl) ? sl.GetString() : null;
+                        var candidatePlain = item.TryGetProperty("plainLyrics", out var pl) ? pl.GetString() : null;
+                        if (!string.IsNullOrWhiteSpace(candidateSync) || !string.IsNullOrWhiteSpace(candidatePlain))
                         {
-                            root = item.Clone();
-                            found = true;
-                            break;
+                            synced = candidateSync; plain = candidatePlain; source = "LRCLIB · поиск"; break;
                         }
                     }
                 }
             }
-
-            if (!found)
-            {
-                LyricsList.ItemsSource = new[] { "Текст этой песни не найден в LRCLIB." };
-                LyricsMode.Text = "НЕТ ТЕКСТА";
-                return;
-            }
-
-            var synced = root.TryGetProperty("syncedLyrics", out var s) ? s.GetString() : null;
-            var plain = root.TryGetProperty("plainLyrics", out var pl) ? pl.GetString() : null;
-            if (!string.IsNullOrWhiteSpace(synced))
-            {
-                foreach (var line in synced.Split('\n'))
-                {
-                    var m = System.Text.RegularExpressions.Regex.Match(line,
-                        @"\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\](.*)");
-                    if (!m.Success) continue;
-                    var seconds = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) * 60 +
-                                  int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
-                    var fraction = 0d;
-                    if (m.Groups[3].Success)
-                        double.TryParse("0." + m.Groups[3].Value, NumberStyles.Float,
-                            CultureInfo.InvariantCulture, out fraction);
-                    lyricLines.Add((TimeSpan.FromSeconds(seconds + fraction), m.Groups[4].Value.Trim()));
-                }
-                LyricsList.ItemsSource = lyricLines.Select(x => x.Text).ToList();
-                LyricsMode.Text = lyricLines.Count > 0 ? "СИНХРОНИЗИРОВАНО" : "ТЕКСТ БЕЗ ТАЙМИНГА";
-                UpdateLyricsHighlight();
-            }
-            else if (!string.IsNullOrWhiteSpace(plain))
-            {
-                LyricsList.ItemsSource = plain.Split('\n').ToList();
-                LyricsMode.Text = "ОБЫЧНЫЙ ТЕКСТ";
-            }
-            else
-            {
-                LyricsList.ItemsSource = new[] { "Текст этой песни не найден в LRCLIB." };
-                LyricsMode.Text = "НЕТ ТЕКСТА";
-            }
+            catch { }
         }
-        catch
+
+        // Source 2: lyrics.ovh is a plain-text fallback (no reliable timestamps).
+        if (string.IsNullOrWhiteSpace(synced) && string.IsNullOrWhiteSpace(plain))
         {
-            LyricsList.ItemsSource = new[] { "Не удалось получить текст. Проверьте интернет или попробуйте другую композицию." };
-            LyricsMode.Text = "ОШИБКА СЕТИ";
+            try
+            {
+                var url = "https://api.lyrics.ovh/v1/" + Uri.EscapeDataString(artist) + "/" + Uri.EscapeDataString(title);
+                using var response = await http.GetAsync(url);
+                response.EnsureSuccessStatusCode();
+                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                plain = doc.RootElement.TryGetProperty("lyrics", out var lyrics) ? lyrics.GetString() : null;
+                if (!string.IsNullOrWhiteSpace(plain)) source = "LYRICS.OVH · без тайминга";
+            }
+            catch { }
         }
+
+        if (!string.IsNullOrWhiteSpace(synced))
+        {
+            foreach (var line in synced.Split('\n'))
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(line,
+                    @"\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\](.*)");
+                if (!match.Success) continue;
+                var seconds = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) * 60 +
+                              int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
+                var fractionText = match.Groups[3].Value;
+                var fraction = fractionText.Length == 2 ? int.Parse(fractionText, CultureInfo.InvariantCulture) / 100d :
+                    fractionText.Length == 3 ? int.Parse(fractionText, CultureInfo.InvariantCulture) / 1000d : 0d;
+                lyricLines.Add((TimeSpan.FromSeconds(seconds + fraction), match.Groups[4].Value.Trim()));
+            }
+            LyricsList.ItemsSource = lyricLines.Select(x => x.Text).ToList();
+            LyricsMode.Text = source + " · ПО СТРОКАМ";
+            UpdateLyricsHighlight();
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(plain))
+        {
+            LyricsList.ItemsSource = plain.Replace("\r", "").Split('\n').ToList();
+            LyricsMode.Text = source + " · БЕЗ СИНХРОНИЗАЦИИ";
+            return;
+        }
+
+        LyricsList.ItemsSource = new[] { "Текст не найден ни в LRCLIB, ни в lyrics.ovh." };
+        LyricsMode.Text = "НЕ НАЙДЕНО";
     }
 
     private void UpdateLyricsHighlight()
