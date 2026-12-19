@@ -500,13 +500,11 @@ public partial class MainWindow : Window
             var temp = current.GetProperty("temperature_2m").GetDouble();
             var code = current.GetProperty("weather_code").GetInt32();
             WeatherText.Text = $"{settings.CityName} · {temp:0} °C";
-            WeatherDetail.Text = WeatherDescription(code) + " · Open-Meteo";
             lastWeather = DateTime.Now;
         }
         catch
         {
             WeatherText.Text = $"{settings.CityName} · погода недоступна";
-            WeatherDetail.Text = "Проверьте интернет-соединение";
         }
     }
 
@@ -522,7 +520,6 @@ public partial class MainWindow : Window
     private void ApplyWeatherVisibility()
     {
         WeatherText.Visibility = settings.EnableWeather ? Visibility.Visible : Visibility.Collapsed;
-        WeatherDetail.Visibility = settings.EnableWeather ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void Settings_Click(object sender, RoutedEventArgs e)
