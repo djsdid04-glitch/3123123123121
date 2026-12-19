@@ -1,0 +1,28 @@
+КАК ПОЛУЧИТЬ ОДИН ФАЙЛ GlassDeskWidget-Setup.exe
+
+В этом архиве теперь есть GitHub Actions workflow:
+.github/workflows/build-installer.yml
+
+Он запускает сборку на Windows-сервере GitHub:
+1) устанавливает .NET 8 SDK;
+2) собирает приложение в self-contained publish;
+3) устанавливает Inno Setup;
+4) компилирует один установщик installer\GlassDeskWidget-Setup.exe;
+5) прикладывает Setup.exe как downloadable artifact.
+
+Что нужно сделать один раз:
+1. Создать репозиторий на https://github.com/new (можно Private).
+2. Загрузить в репозиторий ВСЕ файлы проекта из этого архива, включая скрытую папку .github.
+   Самый простой способ — распаковать архив, открыть папку проекта в GitHub Desktop,
+   создать commit и нажать Publish repository.
+3. Открыть репозиторий на GitHub -> вкладка Actions.
+4. Выбрать "Build GlassDeskWidget Setup" -> Run workflow.
+5. Дождаться зелёной галочки, открыть завершённый запуск и скачать artifact
+   "GlassDeskWidget-Setup-Windows-x64".
+6. Внутри будет GlassDeskWidget-Setup.exe — именно его можно запускать двойным щелчком.
+
+Важно:
+- Я не могу загрузить проект в твой GitHub или запустить workflow без доступа к твоему аккаунту.
+- В текущей среде не выполнена Windows-компиляция; Setup.exe появится как результат GitHub Actions.
+- Для дальнейших обновлений достаточно отправить новый commit — workflow соберёт установщик снова.
+- GitHub Actions может потребовать включить Actions в настройках репозитория.
