@@ -242,7 +242,7 @@ public partial class MainWindow : Window
             TrackArtist.Text = artist;
             var app = session.SourceAppUserModelId;
             var state = session.GetPlaybackInfo().PlaybackStatus;
-            TrackStatus.Text = $"{FriendlyAppName(app)} · {PlaybackLabel(state)}";
+            TrackStatus.Text = "";
             UpdateTrackTimeline();
             var key = $"{app}|{title}|{artist}";
             if (key != lastTrackKey)
