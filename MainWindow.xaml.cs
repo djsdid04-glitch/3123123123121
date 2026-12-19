@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private DateTime lastWeather = DateTime.MinValue;
     private bool initializing;
     private bool closing;
+    private bool updatingSeek;
 
     public MainWindow()
     {
@@ -240,6 +241,7 @@ public partial class MainWindow : Window
             var app = session.SourceAppUserModelId;
             var state = session.GetPlaybackInfo().PlaybackStatus;
             TrackStatus.Text = $"{FriendlyAppName(app)} · {PlaybackLabel(state)}";
+            UpdateTrackTimeline();
             var key = $"{app}|{title}|{artist}";
             if (key != lastTrackKey)
             {
@@ -442,6 +444,47 @@ public partial class MainWindow : Window
                 LyricsList.SelectedIndex = index;
                 LyricsList.ScrollIntoView(LyricsList.SelectedItem);
             }
+        }
+        catch { }
+    }
+
+    private void UpdateTrackTimeline()
+    {
+        if (activeSession is null) return;
+        try
+        {
+            var timeline = activeSession.GetTimelineProperties();
+            var duration = timeline.EndTime - timeline.StartTime;
+            if (duration <= TimeSpan.Zero) return;
+            var position = timeline.Position;
+            if (activeSession.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            {
+                var elapsed = DateTimeOffset.UtcNow - timeline.LastUpdatedTime;
+                position += TimeSpan.FromSeconds(Math.Clamp(elapsed.TotalSeconds, 0, 3));
+            }
+            position = TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, duration.Ticks));
+            updatingSeek = true;
+            TrackSeek.Maximum = Math.Max(1, duration.TotalSeconds);
+            TrackSeek.Value = Math.Clamp(position.TotalSeconds, 0, TrackSeek.Maximum);
+            TrackCurrentTime.Text = FormatTime(position);
+            TrackDuration.Text = FormatTime(duration);
+            updatingSeek = false;
+        }
+        catch { updatingSeek = false; }
+    }
+
+    private static string FormatTime(TimeSpan time) =>
+        time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+
+    private async void TrackSeek_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (activeSession is null) return;
+        try
+        {
+            var timeline = activeSession.GetTimelineProperties();
+            var target = timeline.StartTime + TimeSpan.FromSeconds(TrackSeek.Value);
+            await activeSession.TryChangePlaybackPositionAsync(target.Ticks);
+            TrackCurrentTime.Text = FormatTime(TimeSpan.FromSeconds(TrackSeek.Value));
         }
         catch { }
     }
