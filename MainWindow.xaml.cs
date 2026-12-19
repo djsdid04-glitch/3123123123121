@@ -10,6 +10,7 @@ using Windows.Media.Control;
 using Windows.Storage.Streams;
 using System.Runtime.InteropServices;
 using System.IO;
+using System.Diagnostics;
 
 namespace GlassDeskWidget;
 
@@ -29,7 +30,6 @@ public partial class MainWindow : Window
     private DateTime lastWeather = DateTime.MinValue;
     private bool initializing;
     private bool closing;
-    private bool updatingSeek;
 
     public MainWindow()
     {
@@ -553,14 +553,12 @@ public partial class MainWindow : Window
                 position += TimeSpan.FromSeconds(Math.Clamp(elapsed.TotalSeconds, 0, 3));
             }
             position = TimeSpan.FromTicks(Math.Clamp(position.Ticks, 0, duration.Ticks));
-            updatingSeek = true;
             TrackSeek.Maximum = Math.Max(1, duration.TotalSeconds);
             TrackSeek.Value = Math.Clamp(position.TotalSeconds, 0, TrackSeek.Maximum);
             TrackCurrentTime.Text = FormatTime(position);
             TrackDuration.Text = FormatTime(duration);
-            updatingSeek = false;
         }
-        catch { updatingSeek = false; }
+        catch { }
     }
 
     private static string FormatTime(TimeSpan time) =>
@@ -638,7 +636,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var query = Uri.EscapeDataString((lastTrackArtist + " " + lastTrackTitle).Trim());
+            var query = Uri.EscapeDataString((TrackArtist.Text + " " + TrackTitle.Text).Trim());
             Process.Start(new ProcessStartInfo("https://genius.com/search?q=" + query) { UseShellExecute = true });
         }
         catch { }
