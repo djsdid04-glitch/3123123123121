@@ -396,6 +396,18 @@ public partial class MainWindow : Window
         {
             var timeline = activeSession.GetTimelineProperties();
             var position = timeline.Position;
+
+            // GSMTC Position is a snapshot from LastUpdatedTime. While playing,
+            // advance it locally so the highlight follows the track between updates.
+            var playback = activeSession.GetPlaybackInfo();
+            if (playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            {
+                var elapsed = DateTimeOffset.UtcNow - timeline.LastUpdatedTime;
+                var elapsedSeconds = Math.Clamp(elapsed.TotalSeconds, 0, 3);
+                var rate = timeline.PlaybackRate;
+                position += TimeSpan.FromSeconds(elapsedSeconds * rate);
+            }
+
             var index = -1;
             for (var i = 0; i < lyricLines.Count; i++)
             {
@@ -480,7 +492,6 @@ public partial class MainWindow : Window
 internal static class DesktopLayer
 {
     [DllImport("user32.dll")] private static extern IntPtr FindWindow(string? className, string? windowName);
-    [DllImport("user32.dll")] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string? className, string? windowName);
     [DllImport("user32.dll")] private static extern IntPtr SetParent(IntPtr child, IntPtr parent);
     [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam,
         IntPtr lParam, uint flags, uint timeout, out IntPtr result);
@@ -524,24 +535,12 @@ internal static class DesktopLayer
         try
         {
             var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            // Keep the widget as a desktop-owned tool window rather than parenting it
+            // to WorkerW: Explorer can hide/recreate WorkerW during Win+D.
             var progman = FindWindow("Progman", null);
             if (progman != IntPtr.Zero)
-                SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out _);
-
-            var worker = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "WorkerW", null);
-            IntPtr target = IntPtr.Zero;
-            while (worker != IntPtr.Zero)
-            {
-                var shellView = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
-                if (shellView != IntPtr.Zero)
-                {
-                    target = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null);
-                    break;
-                }
-                worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null);
-            }
-            if (target != IntPtr.Zero) SetParent(hwnd, target);
-            // Do not set TOPMOST: ordinary app windows must remain above the widget.
+                SetParent(hwnd, progman);
+            // Win+D hide/minimize requests are blocked by the window message hook.
         }
         catch { /* On unsupported Explorer builds the app remains a normal non-topmost window. */ }
     }
