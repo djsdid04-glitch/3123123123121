@@ -30,6 +30,8 @@ public partial class MainWindow : Window
     private DateTime lastWeather = DateTime.MinValue;
     private bool initializing;
     private bool closing;
+    private TimeSpan? seekPositionOverride;
+    private DateTimeOffset seekOverrideUntil = DateTimeOffset.MinValue;
 
     public MainWindow()
     {
@@ -414,7 +416,9 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(plain))
         {
-            LyricsList.ItemsSource = plain.Replace("\\r", "").Split('\n').ToList();
+            LyricsList.ItemsSource = new[] { "Текст без таймкодов — синхронизация отключена." }
+                .Concat(plain.Replace("\\r", "").Split('\n')).ToList();
+            LyricsList.SelectedIndex = -1;
             return;
         }
 
@@ -512,15 +516,25 @@ public partial class MainWindow : Window
         {
             var timeline = activeSession.GetTimelineProperties();
             var position = timeline.Position;
+            var now = DateTimeOffset.UtcNow;
 
-            // GSMTC Position is a snapshot from LastUpdatedTime. While playing,
-            // advance it locally so the highlight follows the track between updates.
-            var playback = activeSession.GetPlaybackInfo();
-            if (playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            // Immediately honor a seek while the media session publishes its new timeline snapshot.
+            if (now < seekOverrideUntil && seekPositionOverride.HasValue)
             {
-                var elapsed = DateTimeOffset.UtcNow - timeline.LastUpdatedTime;
-                var elapsedSeconds = Math.Clamp(elapsed.TotalSeconds, 0, 3);
-                position += TimeSpan.FromSeconds(elapsedSeconds);
+                position = seekPositionOverride.Value;
+            }
+            else
+            {
+                seekPositionOverride = null;
+                // Use the media session's actual playback clock, never a lyric animation timer.
+                // Paused/stopped sessions retain their exact reported position.
+                var playback = activeSession.GetPlaybackInfo();
+                if (playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                {
+                    var elapsed = now - timeline.LastUpdatedTime;
+                    if (elapsed >= TimeSpan.Zero)
+                        position += TimeSpan.FromSeconds(Math.Clamp(elapsed.TotalSeconds, 0, 2));
+                }
             }
 
             var index = -1;
@@ -572,7 +586,10 @@ public partial class MainWindow : Window
             var timeline = activeSession.GetTimelineProperties();
             var target = timeline.StartTime + TimeSpan.FromSeconds(TrackSeek.Value);
             await activeSession.TryChangePlaybackPositionAsync(target.Ticks);
+            seekPositionOverride = TimeSpan.FromSeconds(TrackSeek.Value);
+            seekOverrideUntil = DateTimeOffset.UtcNow.AddMilliseconds(900);
             TrackCurrentTime.Text = FormatTime(TimeSpan.FromSeconds(TrackSeek.Value));
+            UpdateLyricsHighlight();
         }
         catch { }
     }
