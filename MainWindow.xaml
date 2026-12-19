@@ -3,9 +3,9 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Glass Desk Widget" Width="390" Height="620"
  WindowStyle="None" AllowsTransparency="True" Background="Transparent"
- ResizeMode="NoResize" ShowInTaskbar="False" Topmost="False"
+ ResizeMode="CanResizeWithGrip" ShowInTaskbar="False" Topmost="False"
  Loaded="Window_Loaded" Closing="Window_Closing" LocationChanged="Window_LocationChanged">
- <Border CornerRadius="24" BorderThickness="0" Padding="18" ClipToBounds="True">
+ <Border x:Name="GlassRoot" CornerRadius="24" BorderThickness="0" Padding="18" ClipToBounds="True">
   <Border.Background>
    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
     <GradientStop Color="#B83C3C3C" Offset="0"/>
@@ -53,6 +53,7 @@
    <DockPanel Grid.Row="0" MouseLeftButtonDown="Header_Drag">
     <TextBlock Text="GLASS DESK" Foreground="#AFC0D2" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
+     <Button x:Name="EditModeButton" Content="РЕДАКТИРОВАТЬ" Click="EditMode_Click" Style="{StaticResource ChromeButton}"/>
      <Button Content="⚙" Click="Settings_Click" Style="{StaticResource ChromeButton}"/>
      <Button Content="×" Click="Close_Click" Style="{StaticResource ChromeButton}"/>
     </StackPanel>
@@ -167,6 +168,7 @@
      <TextBlock x:Name="DateText" Foreground="#AEBBCC" FontSize="10" HorizontalAlignment="Right"/>
     </StackPanel>
    </Grid>
+   <Thumb x:Name="ResizeThumb" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" Visibility="Collapsed" DragDelta="ResizeThumb_DragDelta" Panel.ZIndex="20"/>
   </Grid>
  </Border>
 </Window>
