@@ -99,6 +99,13 @@ public partial class MainWindow : Window
         http.Dispose();
     }
 
+    private void Window_SizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (initializing || closing) return;
+        saveTimer.Stop();
+        saveTimer.Start();
+    }
+
     private void Window_LocationChanged(object? sender, EventArgs e)
     {
         if (initializing || closing) return;
@@ -669,6 +676,8 @@ public partial class MainWindow : Window
         }
         SettingsStore.Save(settings);
         ApplyWeatherVisibility();
+        ApplyAppearance();
+        EnableEditMode(false);
         lastWeather = DateTime.MinValue;
         lastTrackKey = null;
         if (settings.EnableWeather) await LoadWeatherAsync();
@@ -740,7 +749,7 @@ public partial class MainWindow : Window
                 cls.Equals("Progman", StringComparison.OrdinalIgnoreCase) ||
                 cls.Equals("WorkerW", StringComparison.OrdinalIgnoreCase) ||
                 cls.Equals("Shell_TrayWnd", StringComparison.OrdinalIgnoreCase);
-            if (desktopActive && !IsVisible) Show();
+            if (desktopActive && !IsVisible) ShowWindow(new WindowInteropHelper(this).Handle, 4);
             else if (!desktopActive && IsVisible) Hide();
         }
         catch { }
@@ -769,6 +778,7 @@ public partial class MainWindow : Window
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
