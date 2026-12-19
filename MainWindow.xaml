@@ -15,9 +15,9 @@
   </Border.BorderBrush>
   <Border.Background>
    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#C92B3B50" Offset="0"/>
-    <GradientStop Color="#B9141D2B" Offset="0.55"/>
-    <GradientStop Color="#D90B111C" Offset="1"/>
+    <GradientStop Color="#D0444444" Offset="0"/>
+    <GradientStop Color="#C0323232" Offset="0.55"/>
+    <GradientStop Color="#E01F1F1F" Offset="1"/>
    </LinearGradientBrush>
   </Border.Background>
   <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="5" Opacity=".38"/></Border.Effect>
@@ -58,15 +58,25 @@
        <Setter Property="Foreground" Value="#C8D2DE"/>
        <Setter Property="BorderThickness" Value="0"/>
        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-       <Style.Triggers>
-        <Trigger Property="IsSelected" Value="True">
-         <Setter Property="Background" Value="#334E7596"/>
-         <Setter Property="Foreground" Value="White"/>
-         <Setter Property="FontWeight" Value="SemiBold"/>
-         <Setter Property="FontSize" Value="17"/>
-         <Setter Property="Padding" Value="7,6"/>
-        </Trigger>
-       </Style.Triggers>
+       <Setter Property="Template">
+        <Setter.Value>
+         <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                  CornerRadius="7" Padding="{TemplateBinding Padding}">
+           <ContentPresenter VerticalAlignment="Center"
+                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+          </Border>
+          <ControlTemplate.Triggers>
+           <Trigger Property="IsSelected" Value="True">
+            <Setter TargetName="ItemBorder" Property="Background" Value="#665F5F5F"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="17"/>
+           </Trigger>
+          </ControlTemplate.Triggers>
+         </ControlTemplate>
+        </Setter.Value>
+       </Setter>
       </Style>
      </ListBox.ItemContainerStyle>
     </ListBox>
