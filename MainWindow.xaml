@@ -15,15 +15,55 @@
   </Border.BorderBrush>
   <Border.Background>
    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#D0444444" Offset="0"/>
-    <GradientStop Color="#C0323232" Offset="0.55"/>
-    <GradientStop Color="#E01F1F1F" Offset="1"/>
+    <GradientStop Color="#B83C3C3C" Offset="0"/>
+    <GradientStop Color="#A82A2A2A" Offset="0.55"/>
+    <GradientStop Color="#C0181818" Offset="1"/>
    </LinearGradientBrush>
   </Border.Background>
-  <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="5" Opacity=".38"/></Border.Effect>
+  <Border.Effect><DropShadowEffect BlurRadius="34" ShadowDepth="7" Opacity=".46"/></Border.Effect>
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Canvas x:Name="StarCanvas" Grid.RowSpan="4" IsHitTestVisible="False" Panel.ZIndex="0"/>
+   <!-- Soft glass reflections and inner edge; kept non-interactive. -->
+   <Grid Grid.RowSpan="4" IsHitTestVisible="False" Panel.ZIndex="1">
+    <Border CornerRadius="19" Margin="1" BorderThickness="1">
+     <Border.BorderBrush>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+       <GradientStop Color="#70FFFFFF" Offset="0"/>
+       <GradientStop Color="#12FFFFFF" Offset="0.42"/>
+       <GradientStop Color="#35FFFFFF" Offset="1"/>
+      </LinearGradientBrush>
+     </Border.BorderBrush>
+     <Border.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1">
+       <GradientStop Color="#28FFFFFF" Offset="0"/>
+       <GradientStop Color="#05FFFFFF" Offset="0.32"/>
+       <GradientStop Color="#0DFFFFFF" Offset="0.72"/>
+       <GradientStop Color="#1CFFFFFF" Offset="1"/>
+      </LinearGradientBrush>
+     </Border.Background>
+    </Border>
+    <Ellipse Width="300" Height="155" HorizontalAlignment="Left" VerticalAlignment="Top"
+             Margin="-105,-88,0,0" Opacity="0.42">
+     <Ellipse.Fill>
+      <RadialGradientBrush>
+       <GradientStop Color="#55FFFFFF" Offset="0"/>
+       <GradientStop Color="#18FFFFFF" Offset="0.52"/>
+       <GradientStop Color="#00FFFFFF" Offset="1"/>
+      </RadialGradientBrush>
+     </Ellipse.Fill>
+     <Ellipse.Effect><BlurEffect Radius="24"/></Ellipse.Effect>
+    </Ellipse>
+    <Border Height="1" VerticalAlignment="Top" Margin="22,1,22,0" Opacity="0.75">
+     <Border.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+       <GradientStop Color="#00FFFFFF" Offset="0"/>
+       <GradientStop Color="#AFFFFFFF" Offset="0.5"/>
+       <GradientStop Color="#00FFFFFF" Offset="1"/>
+      </LinearGradientBrush>
+     </Border.Background>
+    </Border>
+   </Grid>
    <DockPanel Grid.Row="0" MouseLeftButtonDown="Header_Drag">
     <TextBlock Text="GLASS DESK" Foreground="#AFC0D2" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
