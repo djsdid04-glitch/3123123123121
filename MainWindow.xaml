@@ -32,15 +32,21 @@
     </StackPanel>
    </DockPanel>
    <Grid Grid.Row="1" Margin="0,18,0,16">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="104"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Border Width="96" Height="96" CornerRadius="13" Background="#263747" ClipToBounds="True">
+    <Border Grid.Row="0" Width="96" Height="96" CornerRadius="13" Background="#263747" ClipToBounds="True">
      <Image x:Name="AlbumArt" Stretch="UniformToFill"/>
     </Border>
-    <StackPanel Grid.Column="1" Margin="14,4,0,0" VerticalAlignment="Center">
+    <StackPanel Grid.Row="0" Grid.Column="1" Margin="14,4,0,0" VerticalAlignment="Center">
      <TextBlock x:Name="TrackTitle" Text="Ожидание музыки…" Foreground="#F5F7FA" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
      <TextBlock x:Name="TrackArtist" Text="Запустите музыкальное приложение" Foreground="#BFC8D4" FontSize="12" Margin="0,6,0,0"/>
      <TextBlock x:Name="TrackStatus" Text="Поиск медиасессий Windows" Foreground="#8293A7" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
     </StackPanel>
+    <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Slider x:Name="TrackSeek" Grid.Row="0" Minimum="0" Maximum="1000" Value="0" IsMoveToPointEnabled="True" PreviewMouseLeftButtonUp="TrackSeek_PreviewMouseLeftButtonUp" Foreground="#DDE7F2" />
+     <Grid Grid.Row="1"><TextBlock x:Name="TrackCurrentTime" Text="0:00" Foreground="#94A4B7" FontSize="10" HorizontalAlignment="Left"/><TextBlock x:Name="TrackDuration" Text="0:00" Foreground="#94A4B7" FontSize="10" HorizontalAlignment="Right"/></Grid>
+    </Grid>
    </Grid>
    <Grid Grid.Row="2" MinHeight="120">
     <Grid.RowDefinitions>
@@ -49,7 +55,7 @@
     </Grid.RowDefinitions>
     <DockPanel Grid.Row="0" Margin="0,0,0,8">
      <TextBlock Text="ТЕКСТ ПЕСНИ" Foreground="#8FA2B8" FontSize="10" FontWeight="Bold"/>
-     <TextBlock x:Name="LyricsMode" Text="LRCLIB" Foreground="#73869B" FontSize="9" DockPanel.Dock="Right"/>
+     <TextBlock x:Name="LyricsMode" Visibility="Collapsed" Text=""/>
     </DockPanel>
     <ListBox x:Name="LyricsList" Grid.Row="1" MinHeight="0"
       Background="Transparent" BorderThickness="0"
