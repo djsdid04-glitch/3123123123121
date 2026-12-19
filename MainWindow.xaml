@@ -54,7 +54,8 @@
     <ListBox x:Name="LyricsList" Grid.Row="1" MinHeight="0"
       Background="Transparent" BorderThickness="0"
       Foreground="#E3E9F0" FontSize="14"
-      ScrollViewer.VerticalScrollBarVisibility="Visible"
+      ScrollViewer.VerticalScrollBarVisibility="Auto"
+      PreviewMouseWheel="LyricsList_PreviewMouseWheel"
       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
       ScrollViewer.CanContentScroll="False"
       SelectionMode="Single">
