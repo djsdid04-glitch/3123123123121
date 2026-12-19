@@ -14,6 +14,14 @@ public sealed class WidgetSettings
     public bool PreferPlayingSession { get; set; } = true;
     public double Left { get; set; } = double.NaN;
     public double Top { get; set; } = double.NaN;
+    public double Width { get; set; } = 390;
+    public double Height { get; set; } = 620;
+    public double WidgetOpacity { get; set; } = 0.94;
+    public double LyricsFontSize { get; set; } = 14;
+    public string FontFamilyName { get; set; } = "Segoe UI";
+    public string ThemeName { get; set; } = "Graphite";
+    public bool HideWhenOtherWindowsActive { get; set; } = true;
+    public bool ClickThrough { get; set; } = true;
     public string PositionPreset { get; set; } = "right";
     public int WeatherRefreshMinutes { get; set; } = 20;
 }
