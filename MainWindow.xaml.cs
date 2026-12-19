@@ -302,9 +302,8 @@ public partial class MainWindow : Window
         lyricLines.Clear();
         string? synced = null;
         string? plain = null;
-        var source = "";
 
-        // Source 1: LRCLIB exact match, then catalogue search.
+        // 1) LRCLIB: exact match, then catalogue search.
         try
         {
             var exactUrl = "https://lrclib.net/api/get?track_name=" + Uri.EscapeDataString(title) +
@@ -315,7 +314,6 @@ public partial class MainWindow : Window
                 using var doc = JsonDocument.Parse(await exact.Content.ReadAsStringAsync());
                 synced = doc.RootElement.TryGetProperty("syncedLyrics", out var sl) ? sl.GetString() : null;
                 plain = doc.RootElement.TryGetProperty("plainLyrics", out var pl) ? pl.GetString() : null;
-                if (!string.IsNullOrWhiteSpace(synced) || !string.IsNullOrWhiteSpace(plain)) source = "LRCLIB";
             }
         }
         catch { }
@@ -336,7 +334,9 @@ public partial class MainWindow : Window
                         var candidatePlain = item.TryGetProperty("plainLyrics", out var pl) ? pl.GetString() : null;
                         if (!string.IsNullOrWhiteSpace(candidateSync) || !string.IsNullOrWhiteSpace(candidatePlain))
                         {
-                            synced = candidateSync; plain = candidatePlain; source = "LRCLIB · поиск"; break;
+                            synced = candidateSync;
+                            plain = candidatePlain;
+                            break;
                         }
                     }
                 }
@@ -344,7 +344,38 @@ public partial class MainWindow : Window
             catch { }
         }
 
-        // Source 2: lyrics.ovh is a plain-text fallback (no reliable timestamps).
+        // 2) GD Studio aggregates several catalogs. Search and lyric retrieval are separate calls.
+        if (string.IsNullOrWhiteSpace(synced) && string.IsNullOrWhiteSpace(plain))
+        {
+            var catalogs = new[] { "netease", "tencent", "kugou", "kuwo", "migu", "deezer", "joox" };
+            foreach (var catalog in catalogs)
+            {
+                try
+                {
+                    var query = Uri.EscapeDataString((artist + " " + title).Trim());
+                    var searchUrl = "https://music-api.gdstudio.xyz/api.php?types=search&source=" +
+                                    catalog + "&name=" + query + "&count=5&pages=1";
+                    using var searchResponse = await http.GetAsync(searchUrl);
+                    if (!searchResponse.IsSuccessStatusCode) continue;
+                    using var searchDoc = JsonDocument.Parse(await searchResponse.Content.ReadAsStringAsync());
+                    var lyricId = FindLyricId(searchDoc.RootElement);
+                    if (string.IsNullOrWhiteSpace(lyricId)) continue;
+
+                    var lyricUrl = "https://music-api.gdstudio.xyz/api.php?types=lyric&source=" +
+                                   catalog + "&id=" + Uri.EscapeDataString(lyricId);
+                    using var lyricResponse = await http.GetAsync(lyricUrl);
+                    if (!lyricResponse.IsSuccessStatusCode) continue;
+                    using var lyricDoc = JsonDocument.Parse(await lyricResponse.Content.ReadAsStringAsync());
+                    synced = ReadJsonString(lyricDoc.RootElement, "lyric", "lrc", "syncedLyrics");
+                    plain = ReadJsonString(lyricDoc.RootElement, "plainLyrics", "text");
+                    if (!string.IsNullOrWhiteSpace(synced) || !string.IsNullOrWhiteSpace(plain))
+                        break;
+                }
+                catch { }
+            }
+        }
+
+        // 3) Plain-text fallback.
         if (string.IsNullOrWhiteSpace(synced) && string.IsNullOrWhiteSpace(plain))
         {
             try
@@ -354,7 +385,6 @@ public partial class MainWindow : Window
                 response.EnsureSuccessStatusCode();
                 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 plain = doc.RootElement.TryGetProperty("lyrics", out var lyrics) ? lyrics.GetString() : null;
-                if (!string.IsNullOrWhiteSpace(plain)) source = "LYRICS.OVH · без тайминга";
             }
             catch { }
         }
@@ -373,18 +403,80 @@ public partial class MainWindow : Window
                     fractionText.Length == 3 ? int.Parse(fractionText, CultureInfo.InvariantCulture) / 1000d : 0d;
                 lyricLines.Add((TimeSpan.FromSeconds(seconds + fraction), match.Groups[4].Value.Trim()));
             }
-            LyricsList.ItemsSource = lyricLines.Select(x => x.Text).ToList();
-            UpdateLyricsHighlight();
-            return;
+            if (lyricLines.Count > 0)
+            {
+                LyricsList.ItemsSource = lyricLines.Select(x => x.Text).ToList();
+                UpdateLyricsHighlight();
+                return;
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(plain))
         {
-            LyricsList.ItemsSource = plain.Replace("\r", "").Split('\n').ToList();
+            LyricsList.ItemsSource = plain.Replace("\\r", "").Split('\n').ToList();
             return;
         }
 
-        LyricsList.ItemsSource = new[] { "Текст не найден ни в LRCLIB, ни в lyrics.ovh." };
+        LyricsList.ItemsSource = new[] { "Текст не найден в доступных источниках." };
+    }
+
+    private static string? ReadJsonString(JsonElement element, params string[] names)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var name in names)
+            {
+                if (element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
+                {
+                    var text = value.GetString();
+                    if (!string.IsNullOrWhiteSpace(text)) return text;
+                }
+            }
+            foreach (var property in element.EnumerateObject())
+            {
+                var nested = ReadJsonString(property.Value, names);
+                if (!string.IsNullOrWhiteSpace(nested)) return nested;
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                var nested = ReadJsonString(item, names);
+                if (!string.IsNullOrWhiteSpace(nested)) return nested;
+            }
+        }
+        return null;
+    }
+
+    private static string? FindLyricId(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var name in new[] { "lyric_id", "lyricId", "id" })
+            {
+                if (element.TryGetProperty(name, out var value))
+                {
+                    var id = value.ValueKind == JsonValueKind.String ? value.GetString() :
+                             value.ValueKind == JsonValueKind.Number ? value.ToString() : null;
+                    if (!string.IsNullOrWhiteSpace(id)) return id;
+                }
+            }
+            foreach (var property in element.EnumerateObject())
+            {
+                var nested = FindLyricId(property.Value);
+                if (!string.IsNullOrWhiteSpace(nested)) return nested;
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                var nested = FindLyricId(item);
+                if (!string.IsNullOrWhiteSpace(nested)) return nested;
+            }
+        }
+        return null;
     }
 
     private void LyricsList_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
