@@ -298,6 +298,7 @@ public partial class MainWindow : Window
 
     private async Task LoadLyricsAsync(string title, string artist)
     {
+        GeniusSearchButton.Visibility = Visibility.Collapsed;
         LyricsList.ItemsSource = new[] { "Ищем текст в нескольких источниках…" };
         lyricLines.Clear();
         string? synced = null;
@@ -418,6 +419,7 @@ public partial class MainWindow : Window
         }
 
         LyricsList.ItemsSource = new[] { "Текст не найден в доступных источниках." };
+        GeniusSearchButton.Visibility = Visibility.Visible;
     }
 
     private static string? ReadJsonString(JsonElement element, params string[] names)
@@ -630,6 +632,16 @@ public partial class MainWindow : Window
         lastTrackKey = null;
         if (settings.EnableWeather) await LoadWeatherAsync();
         await RefreshMediaAsync();
+    }
+
+    private void GeniusSearch_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var query = Uri.EscapeDataString((lastTrackArtist + " " + lastTrackTitle).Trim());
+            Process.Start(new ProcessStartInfo("https://genius.com/search?q=" + query) { UseShellExecute = true });
+        }
+        catch { }
     }
 
     private void Header_Drag(object sender, MouseButtonEventArgs e)
