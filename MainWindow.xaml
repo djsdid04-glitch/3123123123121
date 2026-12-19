@@ -5,14 +5,7 @@
  WindowStyle="None" AllowsTransparency="True" Background="Transparent"
  ResizeMode="NoResize" ShowInTaskbar="False" Topmost="False"
  Loaded="Window_Loaded" Closing="Window_Closing" LocationChanged="Window_LocationChanged">
- <Border CornerRadius="24" BorderThickness="1" Padding="18" ClipToBounds="True">
-  <Border.BorderBrush>
-   <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#BFFFFFFF" Offset="0"/>
-    <GradientStop Color="#42FFFFFF" Offset="0.48"/>
-    <GradientStop Color="#18FFFFFF" Offset="1"/>
-   </LinearGradientBrush>
-  </Border.BorderBrush>
+ <Border CornerRadius="24" BorderThickness="0" Padding="18" ClipToBounds="True">
   <Border.Background>
    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
     <GradientStop Color="#B83C3C3C" Offset="0"/>
@@ -26,14 +19,7 @@
    <Canvas x:Name="StarCanvas" Grid.RowSpan="4" IsHitTestVisible="False" Panel.ZIndex="0"/>
    <!-- Soft glass reflections and inner edge; kept non-interactive. -->
    <Grid Grid.RowSpan="4" IsHitTestVisible="False" Panel.ZIndex="1">
-    <Border CornerRadius="19" Margin="1" BorderThickness="1">
-     <Border.BorderBrush>
-      <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-       <GradientStop Color="#70FFFFFF" Offset="0"/>
-       <GradientStop Color="#12FFFFFF" Offset="0.42"/>
-       <GradientStop Color="#35FFFFFF" Offset="1"/>
-      </LinearGradientBrush>
-     </Border.BorderBrush>
+    <Border CornerRadius="19" Margin="1" BorderThickness="0">
      <Border.Background>
       <LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1">
        <GradientStop Color="#28FFFFFF" Offset="0"/>
