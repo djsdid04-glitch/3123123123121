@@ -107,8 +107,10 @@
       SelectionMode="Single">
      <ListBox.ItemTemplate>
       <DataTemplate>
-       <TextBlock Text="{Binding}" TextWrapping="Wrap" TextTrimming="None"
-                  HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+       <Viewbox Stretch="Uniform" StretchDirection="DownOnly"
+                HorizontalAlignment="Stretch" VerticalAlignment="Center">
+        <TextBlock Text="{Binding}" TextWrapping="NoWrap"/>
+       </Viewbox>
       </DataTemplate>
      </ListBox.ItemTemplate>
      <ListBox.ItemContainerStyle>
