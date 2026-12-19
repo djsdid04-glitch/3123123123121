@@ -22,8 +22,8 @@
   </Border.Background>
   <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="5" Opacity=".38"/></Border.Effect>
   <Grid>
-   <Canvas x:Name="StarCanvas" Grid.RowSpan="4" IsHitTestVisible="False" Panel.ZIndex="0"/>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Canvas x:Name="StarCanvas" Grid.RowSpan="4" IsHitTestVisible="False" Panel.ZIndex="0"/>
    <DockPanel Grid.Row="0" MouseLeftButtonDown="Header_Drag">
     <TextBlock Text="GLASS DESK" Foreground="#AFC0D2" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
