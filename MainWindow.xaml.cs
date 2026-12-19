@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(650) };
     private readonly DispatcherTimer starTimer = new() { Interval = TimeSpan.FromMilliseconds(420) };
+    private readonly DispatcherTimer lyricTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private readonly Random starRandom = new();
     private WidgetSettings settings = new();
     private GlobalSystemMediaTransportControlsSessionManager? manager;
@@ -34,6 +35,7 @@ public partial class MainWindow : Window
         initializing = true;
         InitializeComponent();
         starTimer.Tick += (_, _) => SpawnFallingStar();
+        lyricTimer.Tick += (_, _) => UpdateLyricsHighlight();
         timer.Tick += async (_, _) =>
         {
             UpdateClock();
@@ -58,6 +60,7 @@ public partial class MainWindow : Window
         if (settings.EnableWeather) await LoadWeatherAsync();
         timer.Start();
         starTimer.Start();
+        lyricTimer.Start();
         DesktopLayer.TryAttach(this);
         DesktopLayer.PreventShowDesktopMinimize(this);
     }
@@ -67,6 +70,7 @@ public partial class MainWindow : Window
         closing = true;
         timer.Stop();
         starTimer.Stop();
+        lyricTimer.Stop();
         saveTimer.Stop();
         SavePosition();
         try { Autostart.SetEnabled(settings.AutoStart); } catch { }
@@ -91,7 +95,7 @@ public partial class MainWindow : Window
     {
         var work = SystemParameters.WorkArea;
         Left = Math.Max(work.Left + 8, work.Right - Width - 24);
-        Top = Math.Max(work.Top + 8, work.Bottom - Height - 18);
+        Top = Math.Max(work.Top + 18, work.Top + 24);
         settings.PositionPreset = "right";
     }
 
