@@ -5,8 +5,21 @@
  WindowStyle="None" AllowsTransparency="True" Background="Transparent"
  ResizeMode="NoResize" ShowInTaskbar="False" Topmost="False"
  Loaded="Window_Loaded" Closing="Window_Closing" LocationChanged="Window_LocationChanged">
- <Border CornerRadius="24" BorderBrush="#66FFFFFF" BorderThickness="1"
-         Background="#D9141A25" Padding="18">
+ <Border CornerRadius="24" BorderThickness="1" Padding="18" ClipToBounds="True">
+  <Border.BorderBrush>
+   <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#BFFFFFFF" Offset="0"/>
+    <GradientStop Color="#42FFFFFF" Offset="0.48"/>
+    <GradientStop Color="#18FFFFFF" Offset="1"/>
+   </LinearGradientBrush>
+  </Border.BorderBrush>
+  <Border.Background>
+   <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#C92B3B50" Offset="0"/>
+    <GradientStop Color="#B9141D2B" Offset="0.55"/>
+    <GradientStop Color="#D90B111C" Offset="1"/>
+   </LinearGradientBrush>
+  </Border.Background>
   <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="5" Opacity=".38"/></Border.Effect>
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
