@@ -20,6 +20,12 @@ public partial class SettingsWindow : Window
         AutoStartCheck.IsChecked = current.AutoStart;
         PreferPlayingCheck.IsChecked = current.PreferPlayingSession;
         RefreshBox.Text = current.WeatherRefreshMinutes.ToString();
+        OpacitySlider.Value = Math.Clamp(current.WidgetOpacity, 0.35, 1);
+        LyricsSizeSlider.Value = Math.Clamp(current.LyricsFontSize, 10, 24);
+        FontBox.SelectedIndex = current.FontFamilyName switch { "Arial" => 1, "Verdana" => 2, "Tahoma" => 3, _ => 0 };
+        ThemeBox.SelectedIndex = current.ThemeName switch { "Midnight" => 1, "Ocean" => 2, "Plum" => 3, _ => 0 };
+        HideWindowsCheck.IsChecked = current.HideWhenOtherWindowsActive;
+        ClickThroughCheck.IsChecked = current.ClickThrough;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -40,6 +46,12 @@ public partial class SettingsWindow : Window
         settings.AutoStart = AutoStartCheck.IsChecked == true;
         settings.PreferPlayingSession = PreferPlayingCheck.IsChecked == true;
         settings.WeatherRefreshMinutes = Math.Clamp(minutes, 5, 180);
+        settings.WidgetOpacity = Math.Clamp(OpacitySlider.Value, 0.35, 1);
+        settings.LyricsFontSize = Math.Clamp(LyricsSizeSlider.Value, 10, 24);
+        settings.FontFamilyName = (FontBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Segoe UI";
+        settings.ThemeName = (ThemeBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "Graphite";
+        settings.HideWhenOtherWindowsActive = HideWindowsCheck.IsChecked == true;
+        settings.ClickThrough = ClickThroughCheck.IsChecked == true;
         Saved = true;
         DialogResult = true;
     }
