@@ -17,6 +17,8 @@ public partial class MainWindow : Window
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(10) };
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(650) };
+    private readonly DispatcherTimer starTimer = new() { Interval = TimeSpan.FromMilliseconds(420) };
+    private readonly Random starRandom = new();
     private WidgetSettings settings = new();
     private GlobalSystemMediaTransportControlsSessionManager? manager;
     private GlobalSystemMediaTransportControlsSession? activeSession;
@@ -30,6 +32,7 @@ public partial class MainWindow : Window
     {
         initializing = true;
         InitializeComponent();
+        starTimer.Tick += (_, _) => SpawnFallingStar();
         timer.Tick += async (_, _) =>
         {
             UpdateClock();
@@ -53,6 +56,7 @@ public partial class MainWindow : Window
         await AttachMediaAsync();
         if (settings.EnableWeather) await LoadWeatherAsync();
         timer.Start();
+        starTimer.Start();
         DesktopLayer.TryAttach(this);
     }
 
@@ -60,6 +64,7 @@ public partial class MainWindow : Window
     {
         closing = true;
         timer.Stop();
+        starTimer.Stop();
         saveTimer.Stop();
         SavePosition();
         try { Autostart.SetEnabled(settings.AutoStart); } catch { }
@@ -104,6 +109,62 @@ public partial class MainWindow : Window
             settings.Top = Top;
             SettingsStore.Save(settings);
         }
+    }
+
+
+    private void SpawnFallingStar()
+    {
+        if (StarCanvas.ActualWidth < 10 || StarCanvas.ActualHeight < 10 ||
+            StarCanvas.Children.Count >= 18 || starRandom.NextDouble() > 0.78) return;
+
+        var size = starRandom.Next(2, 5);
+        var star = new System.Windows.Shapes.Ellipse
+        {
+            Width = size,
+            Height = size,
+            Fill = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromArgb(230, 220, 237, 255)),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = System.Windows.Media.Color.FromRgb(130, 190, 255),
+                BlurRadius = 9,
+                ShadowDepth = 0,
+                Opacity = 0.9
+            },
+            IsHitTestVisible = false
+        };
+
+        var startX = starRandom.NextDouble() * Math.Max(1, StarCanvas.ActualWidth);
+        var drift = 45 + starRandom.NextDouble() * 95;
+        var duration = TimeSpan.FromSeconds(4.5 + starRandom.NextDouble() * 4.5);
+        System.Windows.Controls.Canvas.SetLeft(star, startX);
+        System.Windows.Controls.Canvas.SetTop(star, -8);
+        StarCanvas.Children.Add(star);
+
+        var fall = new System.Windows.Media.Animation.DoubleAnimation
+        {
+            From = -8,
+            To = StarCanvas.ActualHeight + 12,
+            Duration = duration
+        };
+        var slide = new System.Windows.Media.Animation.DoubleAnimation
+        {
+            From = startX,
+            To = startX - drift,
+            Duration = duration
+        };
+        var fade = new System.Windows.Media.Animation.DoubleAnimation
+        {
+            From = 0,
+            To = 0.85,
+            Duration = TimeSpan.FromMilliseconds(450),
+            AutoReverse = true,
+            BeginTime = TimeSpan.FromMilliseconds(duration.TotalMilliseconds * 0.72)
+        };
+        fall.Completed += (_, _) => StarCanvas.Children.Remove(star);
+        star.BeginAnimation(System.Windows.Controls.Canvas.TopProperty, fall);
+        star.BeginAnimation(System.Windows.Controls.Canvas.LeftProperty, slide);
+        star.BeginAnimation(UIElement.OpacityProperty, fade);
     }
 
     private void UpdateClock()
