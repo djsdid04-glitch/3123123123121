@@ -42,13 +42,21 @@
      <TextBlock x:Name="TrackStatus" Text="Поиск медиасессий Windows" Foreground="#8293A7" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
     </StackPanel>
    </Grid>
-   <StackPanel Grid.Row="2" MinHeight="120">
-    <DockPanel Margin="0,0,0,8">
+   <Grid Grid.Row="2" MinHeight="120">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/>
+     <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <DockPanel Grid.Row="0" Margin="0,0,0,8">
      <TextBlock Text="ТЕКСТ ПЕСНИ" Foreground="#8FA2B8" FontSize="10" FontWeight="Bold"/>
      <TextBlock x:Name="LyricsMode" Text="LRCLIB" Foreground="#73869B" FontSize="9" DockPanel.Dock="Right"/>
     </DockPanel>
-    <ListBox x:Name="LyricsList" Background="Transparent" BorderThickness="0"
-      Foreground="#E3E9F0" FontSize="14" ScrollViewer.VerticalScrollBarVisibility="Auto"
+    <ListBox x:Name="LyricsList" Grid.Row="1" MinHeight="0"
+      Background="Transparent" BorderThickness="0"
+      Foreground="#E3E9F0" FontSize="14"
+      ScrollViewer.VerticalScrollBarVisibility="Visible"
+      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+      ScrollViewer.CanContentScroll="False"
       SelectionMode="Single">
      <ListBox.ItemContainerStyle>
       <Style TargetType="ListBoxItem">
@@ -80,7 +88,7 @@
       </Style>
      </ListBox.ItemContainerStyle>
     </ListBox>
-   </StackPanel>
+   </Grid>
    <Grid Grid.Row="3" Margin="0,16,0,0">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment="Center">
