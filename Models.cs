@@ -16,7 +16,7 @@ public sealed class WidgetSettings
     public double Top { get; set; } = double.NaN;
     public double Width { get; set; } = 390;
     public double Height { get; set; } = 620;
-    public double WidgetOpacity { get; set; } = 0.94;
+    public double WidgetOpacity { get; set; } = 1.0;
     public double LyricsFontSize { get; set; } = 14;
     public string FontFamilyName { get; set; } = "Segoe UI";
     public string ThemeName { get; set; } = "Graphite";
