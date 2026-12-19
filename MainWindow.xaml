@@ -99,7 +99,6 @@
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment="Center">
      <TextBlock x:Name="WeatherText" Text="Истра · загрузка погоды…" Foreground="#E5ECF4" FontSize="13"/>
-     <TextBlock x:Name="WeatherDetail" Text="Open-Meteo" Foreground="#94A4B7" FontSize="10" Margin="0,4,0,0"/>
     </StackPanel>
     <StackPanel Grid.Column="1" HorizontalAlignment="Right">
      <TextBlock x:Name="ClockText" Text="--:--" Foreground="#FFFFFF" FontSize="25" FontWeight="Light" HorizontalAlignment="Right"/>
