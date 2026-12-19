@@ -389,6 +389,30 @@ public partial class MainWindow : Window
         LyricsMode.Text = "НЕ НАЙДЕНО";
     }
 
+    private void LyricsList_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        // Explicitly route the mouse wheel to the lyrics ListBox's own ScrollViewer.
+        var viewer = FindVisualChild<System.Windows.Controls.ScrollViewer>(LyricsList);
+        if (viewer is null) return;
+
+        viewer.ScrollToVerticalOffset(viewer.VerticalOffset - e.Delta);
+        e.Handled = true;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) return match;
+
+            var nested = FindVisualChild<T>(child);
+            if (nested is not null) return nested;
+        }
+
+        return null;
+    }
+
     private void UpdateLyricsHighlight()
     {
         if (activeSession is null || lyricLines.Count == 0) return;
