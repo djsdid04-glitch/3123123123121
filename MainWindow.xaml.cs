@@ -76,14 +76,8 @@ public partial class MainWindow : Window
 
     private void RestorePosition()
     {
-        if (double.IsFinite(settings.Left) && double.IsFinite(settings.Top))
-        {
-            Left = settings.Left;
-            Top = settings.Top;
-            if (!IsOnVirtualScreen(Left, Top))
-                PlaceAtRight();
-        }
-        else PlaceAtRight();
+        // Always start at the bottom-right; ignore any old saved position.
+        PlaceAtRight();
     }
 
     private void PlaceAtRight()
